@@ -21,7 +21,7 @@ mmap:
   mov rax, 9 ; mmap
   mov r8, rdi ; r8 = opened fd
   mov rdi, 0 ; allocate a new address
-  mov rsi, [statbuf + 48] ; rsi = size of file (48 = offset into stat buffer of st_size)
+  mov rsi, [REL statbuf + 48] ; rsi = size of file (48 = offset into stat buffer of st_size)
   mov rdx, 3 ; prot = PROT_READ | PROT_WRITE
   mov r10, 2 ; flags = MAP_PRIVATE
   mov r9, 0 ; no offset
@@ -161,7 +161,7 @@ putlong:
   jz .end
 
   dec rdi ; move one character further into red zone
-  
+
   mov rdx, 0
   div rsi ; rax = quotient, rdx = remainder
   add dl, '0' ; dl = converted remainder
@@ -203,7 +203,7 @@ fputlong:
   jz .end
 
   dec rdi ; move one character further into red zone
-  
+
   mov rdx, 0
   div rcx ; rax = quotient, rdx = remainder
   add dl, '0' ; dl = converted remainder
@@ -254,7 +254,7 @@ putslong:
   jz .end
 
   dec rdi ; move one character further into red zone
-  
+
   mov rdx, 0
   div rsi ; rax = quotient, rdx = remainder
   add dl, '0' ; dl = converted remainder
@@ -446,7 +446,7 @@ qsort:
 
   mov rax, [rsi] ; insert rsi at current pivot position
   mov [rdi], rax
-  
+
   mov rax, [rdi + 8] ; move greater than pivot to current position
   mov [rsi], rax
 
@@ -529,7 +529,7 @@ qsortby:
 
   mov rax, [rsi] ; insert rsi at current pivot position
   mov [rdi], rax
-  
+
   mov rax, [rdi + 8] ; move greater than pivot to current position
   mov [rsi], rax
 
@@ -699,7 +699,7 @@ minlong:
   cmovl rax, rdx
 
   add rdi, 8
-  
+
   cmp rdi, rsi
   jl .loop
 
@@ -739,7 +739,7 @@ maxlong:
   cmovg rax, rdx
 
   add rdi, 8
-  
+
   cmp rdi, rsi
   jl .loop
 
@@ -766,7 +766,7 @@ argmaxlong:
   ret
 
 ;; rdi = length to allocate
-;; returns pointer to allocation
+;; returns pointer to allocation, which is zeroed
 ;; clobbers rsi, rdi, rcx, r11
 global alloc:function
 alloc:
@@ -779,29 +779,29 @@ alloc:
   add rsi, 16
 
 .nopad:
-  cmp QWORD [oldbrk], 0
+  cmp QWORD [REL oldbrk], 0
   jne .havebrk
 
   mov rax, 12 ; brk
   mov rdi, 0 ; impossible value
   syscall
 
-  mov [nextalloc], rax
+  mov [REL nextalloc], rax
 
   jmp .gotbrk
 
 .havebrk:
 
-  mov rax, [oldbrk]
+  mov rax, [REL oldbrk]
 
 .gotbrk:
 
   ; check - can we allocate without moving the brk point
   mov rdi, rax
-  sub rdi, [nextalloc]
+  sub rdi, [REL nextalloc]
   cmp rdi, rsi
   jae .end
-  
+
   ; actually allocate in 256 MiB pages
   mov rdi, rsi
   test rdi, 0xfffffff
@@ -815,11 +815,11 @@ alloc:
   mov rax, 12 ; brk
   syscall
 
-  mov [oldbrk], rax ; save new brk
+  mov [REL oldbrk], rax ; save new brk
 
 .end:
-  mov rax, [nextalloc] ; return nextalloc
-  add [nextalloc], rsi ; consume space
+  mov rax, [REL nextalloc] ; return nextalloc
+  add [REL nextalloc], rsi ; consume space
   ret
 
 ;; dil = character to query
@@ -904,7 +904,7 @@ global lcm:function
 lcm:
   cmp rdi, rsi
   jge .noSwap
-  
+
   mov rax, rdi
   mov rdi, rsi
   mov rsi, rax
