@@ -79,12 +79,18 @@ _start:
   mov QWORD [rsp + 16 + 8], 0
 
   ; bitwise-or instLength-long chunks of the buffer into the accumulator
+  ; and check for conflicts
   mov rcx, 0
   mov rdx, 0
 .accumulateLoop:
 
   mov al, [rsp + 0 + rdx]
   or [rsp + 16 + rcx], al
+  mov al, [rsp + 16 + rcx]
+  movzx ax, al
+  popcnt ax, ax
+  cmp ax, 1
+  ja .continueTryLoop
 
   inc rcx
   inc rdx
@@ -94,21 +100,6 @@ _start:
 
   cmp rdx, length
   jb .accumulateLoop
-
-  ; if all bytes in the accumulator have at most 1 bit set, this length is workable
-  mov rcx, 0
-.checkLoop:
-
-  mov al, [rsp + 16 + rcx]
-  movzx ax, al
-  popcnt ax, ax
-  cmp ax, 1
-  ja .continueTryLoop
-
-  inc rcx
-
-  cmp rcx, instLength
-  jb .checkLoop
 
   jmp .breakTryLoop
 
